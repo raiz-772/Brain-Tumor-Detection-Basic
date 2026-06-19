@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MRI Upload & Preprocessing</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: #121212;
+    color: white;
+    text-align: center;
+    padding: 30px;
+}
+.container {
+    background: #1e1e1e;
+    padding: 20px;
+    border-radius: 10px;
+    width: 450px;
+    margin: auto;
+}
+input, button {
+    margin: 10px;
+    padding: 10px;
+    width: 90%;
+}
+img {
+    margin-top: 15px;
+    max-width: 100%;
+    border-radius: 10px;
+}
+.error { color: red; }
+.success { color: lightgreen; }
+</style>
+
+</head>
+<body>
+
+<div class="container">
+    <h2>MRI Upload & Preprocessing</h2>
+
+    <input type="file" id="fileInput" accept="image/png, image/jpeg">
+    <button onclick="uploadImage()">Upload & Process</button>
+
+    <p id="message"></p>
+
+    <h4>Original Image</h4>
+    <img id="preview" style="display:none;">
+
+    <h4>Processed Image</h4>
+    <img id="processed" style="display:none;">
+</div>
+
+<script>
+function uploadImage() {
+    const file = document.getElementById("fileInput").files[0];
+    const msg = document.getElementById("message");
+
+    const preview = document.getElementById("preview");
+    const processed = document.getElementById("processed");
+
+    msg.innerText = "";
+    preview.style.display = "none";
+    processed.style.display = "none";
+
+    if (!file) {
+        msg.innerText = "Please select a file";
+        msg.className = "error";
+        return;
+    }
+
+    const allowed = ["image/jpeg", "image/png"];
+    if (!allowed.includes(file.type)) {
+        msg.innerText = "Only JPG/PNG allowed";
+        msg.className = "error";
+        return;
+    }
+
+    // Preview original
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        preview.src = e.target.result;
+        preview.style.display = "block";
+    };
+    reader.readAsDataURL(file);
+
+    const formData = new FormData();
+    formData.append("image", file);
+
+    fetch("http://localhost:5000/upload-process", {
+        method: "POST",
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        msg.innerText = data.message;
+        msg.className = "success";
+
+        processed.src = "http://localhost:5000/" + data.processedImage;
+        processed.style.display = "block";
+    })
+    .catch(err => {
+        msg.innerText = "Error processing image";
+        msg.className = "error";
+    });
+}
+</script>
+
+</body>
+</html>
